@@ -14,9 +14,9 @@ One repo, one policy per language. Current packages:
 
 ```sh
 # .npmrc
-//code.progablab.com/api/v4/projects/18/packages/npm/:_authToken=<token>
+//code.progablab.com/api/v4/projects/19/packages/npm/:_authToken=<token>
 
-npm i -D code-budget --registry=https://code.progablab.com/api/v4/projects/18/packages/npm/
+npm i -D code-budget --registry=https://code.progablab.com/api/v4/projects/19/packages/npm/
 ```
 
 Pre-commit hook:
