@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+cd js
+[ -d node_modules ] || npm install --no-audit --no-fund
+npm test

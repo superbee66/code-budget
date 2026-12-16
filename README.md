@@ -31,3 +31,9 @@ Or programmatically: `import { unitsText, canonicalUnitsJs } from "code-budget"`
 
 Every push to `main` runs the test suite and publishes the next patch version
 to the project's npm registry (registry latest + 1). No local publishing.
+
+## Development
+
+```sh
+git config core.hooksPath .githooks  # enables the pre-push test hook
+```
