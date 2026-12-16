@@ -1,0 +1,26 @@
+{
+  "name": "code-budget",
+  "version": "0.0.1",
+  "description": "Commit gate: a commit may not add net canonical code units (; and { after Oxc canonicalization, outside strings/templates/comments).",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "code-budget": "code-budget.mjs"
+  },
+  "exports": {
+    ".": "./code-budget.mjs"
+  },
+  "files": [
+    "code-budget.mjs",
+    "is-main-module.mjs"
+  ],
+  "scripts": {
+    "test": "node test/code-budget.test.mjs"
+  },
+  "dependencies": {
+    "oxc-minify": "0.161.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

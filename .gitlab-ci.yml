@@ -1,0 +1,30 @@
+stages: [test, publish]
+
+test:
+  stage: test
+  script:
+    - cd js
+    - npm ci --no-audit --no-fund
+    - npm test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+publish:
+  stage: publish
+  needs: [test]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cd js
+    - npm ci --no-audit --no-fund
+    - |
+      REG="https://code.progablab.com/api/v4/projects/$CI_PROJECT_ID/packages/npm/"
+      echo "//code.progablab.com/api/v4/projects/$CI_PROJECT_ID/packages/npm/:_authToken=$CI_JOB_TOKEN" > ~/.npmrc
+      # npm rejects republishing an existing version, so each main push
+      # publishes the next patch: registry latest + 1.
+      latest=$(npm view code-budget version --registry="$REG" 2>/dev/null || echo 0.0.0)
+      next="${latest%.*}.$((latest##*.*) + 1)"
+      node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')" "$next"
+      npm publish --registry="$REG"
+    - echo "published code-budget@$next to $REG"
