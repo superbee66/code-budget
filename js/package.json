@@ -1,5 +1,5 @@
 {
-  "name": "code-budget",
+  "name": "@garage/code-budget",
   "version": "0.0.1",
   "description": "Commit gate: a commit may not add net canonical code units (; and { after Oxc canonicalization, outside strings/templates/comments).",
   "type": "module",

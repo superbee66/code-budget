@@ -8,15 +8,16 @@ One repo, one policy per language. Current packages:
 
 | Language | Directory | Registry (GitLab, project) |
 |----------|-----------|----------------------------|
-| JS/TS    | `js/`     | npm — `code-budget`        |
+| JS/TS    | `js/`     | npm — `@garage/code-budget`|
 
 ## Using the JS package
 
 ```sh
 # .npmrc
-//code.progablab.com/api/v4/projects/19/packages/npm/:_authToken=<token>
+@garage:registry=https://code.progablab.com/api/v4/groups/11/-/packages/npm/
+//code.progablab.com/api/v4/groups/11/-/packages/npm/:_authToken=<token>
 
-npm i -D code-budget --registry=https://code.progablab.com/api/v4/projects/19/packages/npm/
+npm i -D @garage/code-budget
 ```
 
 Pre-commit hook:
@@ -25,7 +26,7 @@ Pre-commit hook:
 code-budget
 ```
 
-Or programmatically: `import { unitsText, canonicalUnitsJs } from "code-budget"`.
+Or programmatically: `import { unitsText, canonicalUnitsJs } from "@garage/code-budget"`.
 
 ## CI/CD
 
