@@ -14,6 +14,8 @@
 // parses at HEAD but fails the staged parse is rejected (exit 2); a file
 // unparseable on one side falls back to raw counting with a warning.
 import { execFileSync, spawnSync } from "child_process";
+import fs from "fs";
+import path from "path";
 import { fileURLToPath } from "url";
 import { minifySync } from "oxc-minify";
 import { isMainModule } from "./is-main-module.mjs";
@@ -40,6 +42,31 @@ export const canonicalUnitsJs = (s, p = "input.mjs") =>
     minifySync(p, s, { mangle: false, compress: { unused: false, sequences: false } })
   );
 
+// Bootstrap the pre-commit gate: create the hooks dir + pre-commit when
+// missing (setting core.hooksPath when unset), append the gate line when the
+// hook exists without it. Never edits existing lines.
+export const ensureHook = (root) => {
+  let hooksDir;
+  try {
+    hooksDir = git(["config", "core.hooksPath"], { cwd: root }).trim();
+  } catch {
+    hooksDir = "";
+  }
+  if (!hooksDir) {
+    git(["config", "core.hooksPath", ".githooks"], { cwd: root });
+    (hooksDir = ".githooks"), console.error("code-budget: set core.hooksPath=.githooks");
+  }
+  const hook = path.join(root, hooksDir, "pre-commit");
+  if (!fs.existsSync(hook)) {
+    fs.mkdirSync(path.dirname(hook), { recursive: true });
+    fs.writeFileSync(hook, "#!/bin/sh\nset -e\nnpx code-budget\n", { mode: 0o755 });
+    console.error(`code-budget: created ${hook}`);
+  } else if (!fs.readFileSync(hook, "utf8").includes("code-budget")) {
+    fs.appendFileSync(hook, "npx code-budget\n");
+    console.error(`code-budget: added gate line to ${hook}`);
+  }
+};
+
 const git = (a, o = {}) =>
   execFileSync("git", a, {
     encoding: "utf8",
@@ -50,6 +77,7 @@ const git = (a, o = {}) =>
 if (isMainModule(import.meta.url)) {
   const strategies = fileURLToPath(new URL("./reduction-strategies.md", import.meta.url));
   const root = git(["rev-parse", "--show-toplevel"]).trimEnd();
+  ensureHook(root);
   const files = git(
     ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ADM", "-z"],
     { cwd: root }

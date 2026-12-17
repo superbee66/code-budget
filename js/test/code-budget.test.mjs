@@ -5,7 +5,11 @@
 // documented caveats (template-hole undercount, .cjs require, parse errors).
 
 import { pass, fail, finish } from "./helpers.mjs";
-import { unitsText, canonicalUnitsJs } from "../code-budget.mjs";
+import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { unitsText, canonicalUnitsJs, ensureHook } from "../code-budget.mjs";
 
 // ── 1. Canonicalization erases single-statement block braces ──────────
 const braceForms = [
@@ -145,4 +149,26 @@ if (unitsText("if (a) { b(); }") === 2) {
 } else {
   fail("unitsText raw fallback did not count 2 units");
 }
+
+// ── 16. ensureHook bootstraps the pre-commit gate ─────────────
+const td = fs.mkdtempSync(path.join(os.tmpdir(), "cb-hook-"));
+execFileSync("git", ["init", "-q"], { cwd: td });
+ensureHook(td);
+const hk = path.join(td, ".githooks", "pre-commit");
+if (
+  fs.existsSync(hk) &&
+  fs.readFileSync(hk, "utf8").includes("npx code-budget") &&
+  execFileSync("git", ["config", "core.hooksPath"], { cwd: td, encoding: "utf8" }).trim() === ".githooks"
+) {
+  pass("ensureHook creates .githooks/pre-commit and sets core.hooksPath");
+} else {
+  fail("ensureHook bootstrap failed");
+}
+ensureHook(td);
+if (fs.readFileSync(hk, "utf8").split("npx code-budget").length === 2) {
+  pass("ensureHook is idempotent");
+} else {
+  fail("ensureHook duplicated the gate line");
+}
+fs.rmSync(td, { recursive: true, force: true });
 finish();
