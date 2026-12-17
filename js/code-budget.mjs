@@ -14,6 +14,7 @@
 // parses at HEAD but fails the staged parse is rejected (exit 2); a file
 // unparseable on one side falls back to raw counting with a warning.
 import { execFileSync, spawnSync } from "child_process";
+import { fileURLToPath } from "url";
 import { minifySync } from "oxc-minify";
 import { isMainModule } from "./is-main-module.mjs";
 // Count code units: ; and { outside non-code spans. One leftmost-wins
@@ -47,6 +48,7 @@ const git = (a, o = {}) =>
   });
 
 if (isMainModule(import.meta.url)) {
+  const strategies = fileURLToPath(new URL("./reduction-strategies.md", import.meta.url));
   const root = git(["rev-parse", "--show-toplevel"]).trimEnd();
   const files = git(
     ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ADM", "-z"],
@@ -82,7 +84,7 @@ if (isMainModule(import.meta.url)) {
   }
   if (after > before)
     (console.error(
-      `COMMIT REJECTED: +${after - before} canonical code units (; and { after Oxc canonicalization, outside strings/templates/comments). Syntactic rewrites (braces, semicolons, commas) are invisible to the counter — find other code to reduce. Point some subagent(s) to the reduction-strategies.md file for directions as to how other code might be reduced.`
+      `COMMIT REJECTED: +${after - before} canonical code units (; and { after Oxc canonicalization, outside strings/templates/comments). Syntactic rewrites (braces, semicolons, commas) are invisible to the counter — find other code to reduce. Point some subagent(s) to ${strategies} for directions as to how other code might be reduced.`
     ),
       process.exit(1));
 }

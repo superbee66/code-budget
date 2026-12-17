@@ -12,7 +12,8 @@
   },
   "files": [
     "code-budget.mjs",
-    "is-main-module.mjs"
+    "is-main-module.mjs",
+    "reduction-strategies.md"
   ],
   "scripts": {
     "test": "node test/code-budget.test.mjs"
