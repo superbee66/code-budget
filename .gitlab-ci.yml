@@ -10,6 +10,15 @@ test:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
+test:python:
+  stage: test
+  script:
+    - cd python
+    - python3 test/code_budget_test.py
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
 publish:
   stage: publish
   needs: [test]
@@ -29,3 +38,25 @@ publish:
       node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')" "$next"
       npm publish --registry="$REG"
     - echo "published @garage/code-budget@$next to $REG"
+
+# Non-default branches publish a prerelease under the `rc` dist-tag, so a
+# plain `npm install` never picks it up. The base is package.json's version,
+# not registry latest — an rc must sort below the next real release. The
+# timestamp keeps re-pushes of the same commit publishable.
+publish:rc:
+  stage: publish
+  needs: [test]
+  rules:
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+  script:
+    - cd js
+    - npm ci --no-audit --no-fund
+    - |
+      REG="https://code.progablab.com/api/v4/projects/$CI_PROJECT_ID/packages/npm/"
+      echo "//code.progablab.com/api/v4/projects/$CI_PROJECT_ID/packages/npm/:_authToken=$CI_JOB_TOKEN" > ~/.npmrc
+      base=$(node -e "process.stdout.write(require('./package.json').version)")
+      slug=$(echo "$CI_COMMIT_REF_NAME" | tr '/' '-')
+      next="${base}-rc.${slug}.$(date -u +%Y%m%d%H%M%S)"
+      node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')" "$next"
+      npm publish --registry="$REG" --tag rc
+    - echo "published @garage/code-budget@$next (tag rc) to $REG"

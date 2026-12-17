@@ -92,6 +92,11 @@ if (canonicalUnitsJs("function f() { return 1; }") === 1) {
 } else {
   fail("unreferenced top-level function does not cost 1 unit (DCE must be off)");
 }
+if (canonicalUnitsJs("const a = 1;\nconst b = 2;") === 2) {
+  pass("two top-level consts cost two units (joinVars off)");
+} else {
+  fail(`two top-level consts cost ${canonicalUnitsJs("const a = 1;\nconst b = 2;")} units (joinVars must be off)`);
+}
 
 // ── 10. Strings, comments and regexes contribute nothing ──────────────
 if (

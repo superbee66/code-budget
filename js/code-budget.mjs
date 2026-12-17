@@ -3,9 +3,10 @@
 // the staged diff. Each file is first canonicalized through Oxc (the same
 // engine rs-js drives): no mangling, compress with DCE of unreferenced
 // top-levels off (a dead const must still cost its unit, or the count
-// depends on the reference graph) and statement sequencing off (otherwise
+// depends on the reference graph), statement sequencing off (otherwise
 // any number of statements in one block become one comma list, so function
-// bodies cost ~1 unit and growth hides). Canonicalization erases
+// bodies cost ~1 unit and growth hides), and var-joining off (otherwise two
+// top-level consts become one declaration and cost one unit). Canonicalization erases
 // single-statement block braces, optional semicolons, while-loops (folded
 // to for), and else branches (folded to ternaries) — brace/semicolon
 // rewrites of existing code are invisible to the count. It does NOT erase
@@ -39,7 +40,7 @@ export const unitsText = (s) =>
 export const canonicalUnitsJs = (s, p = "input.mjs") =>
   ((r) =>
     r.errors.some((e) => e.severity === "Error") ? null : unitsText(r.code))(
-    minifySync(p, s, { mangle: false, compress: { unused: false, sequences: false } })
+    minifySync(p, s, { mangle: false, compress: { unused: false, sequences: false, joinVars: false } })
   );
 
 // Bootstrap the pre-commit gate: create the hooks dir + pre-commit when

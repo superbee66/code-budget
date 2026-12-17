@@ -16,7 +16,7 @@
     "reduction-strategies.md"
   ],
   "scripts": {
-    "test": "node test/code-budget.test.mjs"
+    "test": "node test/code-budget.test.mjs && node test/gate.test.mjs && node test/is-main-module.test.mjs"
   },
   "dependencies": {
     "oxc-minify": "0.161.0"
