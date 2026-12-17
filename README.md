@@ -1,16 +1,6 @@
 # code-budget
 
-Commit gate: a commit may not add net canonical code units (`;` and `{` after
-Oxc canonicalization, outside strings/templates/comments). Syntactic rewrites
-are invisible to the counter — only real reductions or removals move the number.
-
-One repo, one policy per language. Current packages:
-
-| Language | Directory | Registry (GitLab, project) |
-|----------|-----------|----------------------------|
-| JS/TS    | `js/`     | npm — `@garage/code-budget`|
-
-## Using the JS package
+## Usage
 
 ```sh
 # .npmrc
@@ -23,10 +13,31 @@ npm i -D @garage/code-budget
 Pre-commit hook:
 
 ```sh
-code-budget
+npx code-budget
 ```
 
 Or programmatically: `import { unitsText, canonicalUnitsJs } from "@garage/code-budget"`.
+
+## What it does
+
+A commit gate: a commit may not add net canonical code units. A unit is a
+`;` or `{` in the staged diff, counted after Oxc canonicalization and outside
+strings, templates, and comments. Canonicalization erases single-statement
+block braces, optional semicolons, while-loops (folded to for), and else
+branches (folded to ternaries) — so syntactic rewrites of existing code are
+invisible to the count. Only real reductions or removals move the number.
+
+A staged file that parses at HEAD but fails the staged parse is rejected
+(exit 2); a file unparseable on one side falls back to raw counting with a
+warning.
+
+## Packages
+
+One repo, one policy per language.
+
+| Language | Directory | Registry (GitLab) |
+|----------|-----------|-------------------|
+| JS/TS    | `js/`     | npm — `@garage/code-budget` |
 
 ## CI/CD
 
