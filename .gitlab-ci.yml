@@ -60,3 +60,46 @@ publish:rc:
       node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')" "$next"
       npm publish --registry="$REG" --tag rc
     - echo "published @garage/code-budget@$next (tag rc) to $REG"
+
+# Python publishes to the project registry; the group index
+# (groups/11/-/packages/pypi/simple) serves it, same as npm.
+# PEP 440 prereleases are `rc` + number only — no branch slug allowed —
+# and pip never installs an rc when a stable version exists.
+publish:python:
+  stage: publish
+  needs: [test:python]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cd python
+    - python3 -m pip install --quiet build twine
+    - |
+      REG="https://code.progablab.com/api/v4/projects/$CI_PROJECT_ID/packages/pypi"
+      SIMPLE="https://code.progablab.com/api/v4/groups/11/-/packages/pypi/simple/code-budget/"
+      # next patch: latest STABLE in the group registry + 1 (the -py3/.tar.gz
+      # boundary keeps rc versions from matching)
+      latest=$(curl -sf "$SIMPLE" | grep -oE 'code_budget-[0-9]+\.[0-9]+\.[0-9]+(-py3|\.tar\.gz)' | sed -E 's/code_budget-([0-9]+(\.[0-9]+)+).*/\1/' | sort -Vu | tail -1)
+      latest=${latest:-0.0.0}
+      patch=${latest##*.}
+      next="${latest%.*}.$((patch + 1))"
+      sed -i "s/^version = \".*\"/version = \"$next\"/" pyproject.toml
+      python3 -m build
+      TWINE_USERNAME=gitlab-ci-token TWINE_PASSWORD="$CI_JOB_TOKEN" python3 -m twine upload --repository-url "$REG" dist/*
+    - echo "published code-budget@$next"
+
+publish:python:rc:
+  stage: publish
+  needs: [test:python]
+  rules:
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
+  script:
+    - cd python
+    - python3 -m pip install --quiet build twine
+    - |
+      REG="https://code.progablab.com/api/v4/projects/$CI_PROJECT_ID/packages/pypi"
+      base=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+      next="${base}rc$(date -u +%Y%m%d%H%M%S)"
+      sed -i "s/^version = \".*\"/version = \"$next\"/" pyproject.toml
+      python3 -m build
+      TWINE_USERNAME=gitlab-ci-token TWINE_PASSWORD="$CI_JOB_TOKEN" python3 -m twine upload --repository-url "$REG" dist/*
+    - echo "published code-budget@$next (prerelease)"

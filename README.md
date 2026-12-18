@@ -10,6 +10,19 @@
 npm i -D @garage/code-budget
 ```
 
+Python:
+
+```sh
+# ~/.netrc
+machine code.progablab.com
+login <user>
+password <token>
+
+pip install code-budget \
+  --index-url https://code.progablab.com/api/v4/groups/11/-/packages/pypi/simple \
+  --extra-index-url https://pypi.org/simple
+```
+
 Pre-commit hook:
 
 ```sh
@@ -38,6 +51,7 @@ One repo, one policy per language.
 | Language | Directory | Registry (GitLab) |
 |----------|-----------|-------------------|
 | JS/TS    | `js/`     | npm — `@garage/code-budget` |
+| Python   | `python/` | pypi — `code-budget` |
 
 ## CI/CD
 
