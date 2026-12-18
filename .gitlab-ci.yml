@@ -67,6 +67,7 @@ publish:rc:
 # and pip never installs an rc when a stable version exists.
 publish:python:
   stage: publish
+  image: python:3.12
   needs: [test:python]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -89,6 +90,7 @@ publish:python:
 
 publish:python:rc:
   stage: publish
+  image: python:3.12
   needs: [test:python]
   rules:
     - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
