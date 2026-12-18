@@ -70,6 +70,8 @@ check("raw: empty", cb.raw_units(b"") == 0)
 def repo() -> str:
     td = tempfile.mkdtemp(prefix="cb-repo-")
     subprocess.run(["git", "init", "-q"], cwd=td, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t"], cwd=td, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=td, check=True)
     return td
 
 
