@@ -45,6 +45,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          registry-url: https://registry.npmjs.org
           cache: npm
           cache-dependency-path: js/package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -60,10 +61,6 @@ jobs:
             echo "version=${base}-rc.${slug}.$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           fi
-      - id: npm
-        uses: actions/npm-token@apiv1
-        with:
-          environment: npm
       - name: publish
         run: |
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('js/package.json'));p.version=process.argv[1];fs.writeFileSync('js/package.json',JSON.stringify(p,null,2)+'\n')" "${{ steps.version.outputs.version }}"
@@ -72,8 +69,6 @@ jobs:
             true) npm publish --provenance --tag rc ;;
             *)    npm publish --provenance ;;
           esac
-        env:
-          NODE_AUTH_TOKEN: ${{ steps.npm.outputs.token }}
 
   publish-pypi:
     needs: test-python
