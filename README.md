@@ -3,24 +3,13 @@
 ## Usage
 
 ```sh
-# .npmrc
-@garage:registry=https://code.progablab.com/api/v4/groups/11/-/packages/npm/
-//code.progablab.com/api/v4/groups/11/-/packages/npm/:_authToken=<token>
-
-npm i -D @garage/code-budget
+npm i -D @progablab/code-budget
 ```
 
 Python:
 
 ```sh
-# ~/.netrc
-machine code.progablab.com
-login <user>
-password <token>
-
-pip install code-budget \
-  --index-url https://code.progablab.com/api/v4/groups/11/-/packages/pypi/simple \
-  --extra-index-url https://pypi.org/simple
+pip install code-budget
 ```
 
 Pre-commit hook:
@@ -29,7 +18,7 @@ Pre-commit hook:
 npx code-budget
 ```
 
-Or programmatically: `import { unitsText, canonicalUnitsJs } from "@garage/code-budget"`.
+Or programmatically: `import { unitsText, canonicalUnitsJs } from "@progablab/code-budget"`.
 
 ## What it does
 
@@ -48,15 +37,17 @@ warning.
 
 One repo, one policy per language.
 
-| Language | Directory | Registry (GitLab) |
-|----------|-----------|-------------------|
-| JS/TS    | `js/`     | npm — `@garage/code-budget` |
-| Python   | `python/` | pypi — `code-budget` |
+| Language | Directory | Registry |
+|----------|-----------|----------|
+| JS/TS    | `js/`     | npm — `@progablab/code-budget` |
+| Python   | `python/` | PyPI — `code-budget` |
 
 ## CI/CD
 
-Every push to `main` runs the test suite and publishes the next patch version
-to the project's npm registry (registry latest + 1). No local publishing.
+Tests run on every push and pull request. A `vX.Y.Z` tag publishes both
+packages at that version; pushes to other branches publish rc prereleases
+(npm dist-tag `rc`, PEP 440 `rc`), which plain installs never pick up.
+Publishing uses GitHub Actions OIDC trusted publishing — no tokens.
 
 ## Development
 

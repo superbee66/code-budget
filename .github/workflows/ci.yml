@@ -1,0 +1,104 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: js
+      - run: npm test
+        working-directory: js
+
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 test/code_budget_test.py
+        working-directory: python
+
+  # Stable releases come from v* tags (tag name is the exact version);
+  # other branch pushes publish an rc prerelease so plain installs never
+  # pick it up. Publishing is OIDC trusted publishing — no tokens.
+  publish-npm:
+    needs: test-js
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: js
+      - id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          else
+            base=$(node -p "require('./js/package.json').version")
+            slug=${GITHUB_REF_NAME//\//-}
+            echo "version=${base}-rc.${slug}.$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: npm
+        uses: actions/npm-token@apiv1
+        with:
+          environment: npm
+      - name: publish
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('js/package.json'));p.version=process.argv[1];fs.writeFileSync('js/package.json',JSON.stringify(p,null,2)+'\n')" "${{ steps.version.outputs.version }}"
+          cd js
+          case "${{ steps.version.outputs.prerelease }}" in
+            true) npm publish --provenance --tag rc ;;
+            *)    npm publish --provenance ;;
+          esac
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.npm.outputs.token }}
+
+  publish-pypi:
+    needs: test-python
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            base=$(sed -n 's/^version = "\(.*\)"/\1/p' python/pyproject.toml)
+            echo "version=${base}rc$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+          fi
+      - run: sed -i "s/^version = \".*\"/version = \"${{ steps.version.outputs.version }}\"/" python/pyproject.toml
+      - run: pip install build && python -m build
+        working-directory: python
+      - uses: pypa/gh-action-pypi-publish@v1.12.1
+        with:
+          trusted_publisher: superbee66/code-budget@npm
