@@ -95,5 +95,3 @@ jobs:
       - run: pip install build && python -m build
         working-directory: python
       - uses: pypa/gh-action-pypi-publish@v1.12.1
-        with:
-          trusted_publisher: superbee66/code-budget@npm
