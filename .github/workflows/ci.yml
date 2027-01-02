@@ -34,7 +34,7 @@ jobs:
   # pick it up. Publishing is OIDC trusted publishing — no tokens.
   publish-npm:
     needs: test-js
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -72,7 +72,7 @@ jobs:
 
   publish-pypi:
     needs: test-python
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
